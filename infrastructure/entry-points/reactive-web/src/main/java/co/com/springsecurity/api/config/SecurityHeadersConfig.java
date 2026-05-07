@@ -54,7 +54,7 @@ public class SecurityHeadersConfig implements WebFilter {
         // Para esta cabecera, es importante que la aplicación esté configurada para servir contenido a través de HTTPS.
         // y se debe agregar el certificado SSL correspondiente. Ademas aun asi es insegura la primera vez que se accede a la aplicación
         // porque aun no se ha establecido una conexión segura. Y para poder establecer una conexión segura
-        // la aplicación debe puede agregar a la lista de dominios seguros del navegador (HSTS) a traves de https://hstspreload.org/
+        // la aplicación se puede agregar a la lista de dominios seguros del navegador (HSTS) a traves de https://hstspreload.org/
         headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
 
         // Evita que el navegador interprete el tipo de contenido de forma incorrecta (previene ataques de ejecución de scripts en archivos no diseñados para eso)
@@ -90,7 +90,8 @@ public class SecurityHeadersConfig implements WebFilter {
         // Ejemplo: después de cerrar sesión, borra cookies y cache local.
         // Esta cabecera no es estándar y no todos los navegadores la soportan, ademas no es necesaria
         // si el logout se maneja solo desde el frontend.
-        if (exchange.getRequest().getPath().pathWithinApplication().value().contains("/api/auth/logout")) {
+        // Aqui si se implemento un logout con JWT, por lo que se limpia la data del navegador
+        if (exchange.getRequest().getPath().pathWithinApplication().value().contains("/api/public/auth/logout")) {
             headers.set("Clear-Site-Data", "\"cache\", \"cookies\", \"storage\"");
         }
 

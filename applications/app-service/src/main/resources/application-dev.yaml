@@ -1,0 +1,89 @@
+# ============================================================
+# Perfil de desarrollo (dev) - SOLO para ejecución local
+# Contiene credenciales y claves quemadas que NO son de producción.
+# En producción se usan variables de entorno definidas en application.yaml
+# Para activar este perfil, usar: --spring.profiles.active=dev
+# o la variable de entorno: SPRING_PROFILES_ACTIVE=dev
+# ============================================================
+spring:
+  datasource:
+    url: "jdbc:postgresql://localhost:5432/springsecurity"
+    username: "postgres"
+    password: "SA1193106030"
+    driverClassName: "org.postgresql.Driver"
+  jpa:
+    databasePlatform: "org.hibernate.dialect.PostgreSQLDialect"
+    # defer-datasource-initialization: true permite que Hibernate cree las tablas (ddl-auto)
+    # ANTES de que Spring ejecute data-dev.sql, evitando errores por tablas inexistentes
+    defer-datasource-initialization: true
+    properties:
+      hibernate:
+        ddl-auto: "update"
+        show_sql: true
+  sql:
+    init:
+      # Ejecuta data-dev.sql automáticamente al arrancar para insertar roles y permisos iniciales
+      mode: always
+      data-locations: "classpath:data-dev.sql"
+  h2:
+    console:
+      enabled: true # En dev habilitamos la consola H2 por si se necesita para pruebas
+      path: "/h2"
+security:
+  jwt:
+    token:
+      expire-length: 300000 # 5 minutos en milisegundos (suficiente para probar en local)
+      refresh-expire-length: 1800000 # 30 minutos para refresh token en local
+      max-session-length: 28800000 # 8 horas de sesión máxima absoluta
+    key-store:
+      # Claves RSA de desarrollo - NO usar en producción
+      private-key: |
+        -----BEGIN PRIVATE KEY-----
+        MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCuxwfLWsOIep/M8mdSz/
+        YyVGVvtclWKCxgaoabMSjcq/hg/23RYK66E9hn6hr1v24/fo+1TzPWaVTJzAe5AGVLB5fZ
+        kN6pdUR5CcoAs+gsnQmNfSWlDJo2EVt19NlC3Y7Eo3xTt6k4GQqQ3AUqoTAGIXCST3zgpY
+        FQ/nz0IwMnY55nJYRdSfha+aEeiOamwF8eBw6HLfT3wSnGA0euOz30ltDvI17JNl2lrPhN
+        Ti9ljvn8yoiWas8k6c+0lNm1g4vLCiqvvIHA9xLTVyY0vRmRDCyDseiXBxI9+SKT9UseCp
+        VSSuHnvkXHKEMrnlZ6jXk63jv9jgepgCUzv5qKGpcjAgMBAAECggEACWAUy3RBc+M8Cjbg
+        kwEj0DxVuqHSPIRoKP3d3ZpL+lZhOvbIscgRZ1rkK2LT8mXD6LUFyXCHs9MvoKmIqoRaaq
+        VsIFgUkZuAQkvjoZkE9cuwtP3HFKzx4r+Ym+G3+829uE+avjTmZ2N0fSPIRSqjVFjb3IVW
+        CgjmwGz+T+xG4YhwQOOv/jyiVzqPhQhLIW3VbH99EpuiFhrDrDC3Ph4Tq024TQPdRH6T1p
+        Gedk5jloY3IIXh3Wz0JXu9YYzpr0ChMXC0ZnH0s/O7BLp4ViJvpZFAyza1PIIeVdU+aq2i
+        o29xuj++/PdUILb0J6NXDoqJMwRsTaJlXXbYEAEYVdzlAQKBgQDJdGpe41JO+0cSQIFLoi
+        hkdVwaAk2h3ISaiBtDA1Eh4epzUI0hRJZuJOIlMBcIYtfvJ/vES8CDuE7v3c/SyNu7uHlL
+        R5k1XvwV7T1E09h9HUeSE14kj6k6CP/fZf3evAFF3rUDWzYllPycrGN11bTTnHQPEoyuvW
+        KdEUaH/T5TAQKBgQDeGYMeowdimjdBTo0AJjPvRlSMc6Omr9ZfVE6EjWYjZmy/35p6zoMl
+        tQtEuCbP2dc3x87+TpxYIs9QndbQg/1hdAsdAH0TObcxu6XMzJMReWs59EcP7aKZLzcRmD
+        Um6D0APsrm1cQWJMQABeAOa5D5ZQ9PB7fodiGSRIqY8Xs+IwKBgQDCVR7XcgpQTm182eTg
+        BQlZ/yxdmqMw5Py15V4HAwgc20XC/41k7jj+/2132jAd0tvixHtGHJ0Vc5ISKbL07vWo3I
+        eFawgMSBh9PmHAJ2vLJZeI/k3ujvb8GPpbkpOXbVz8/Z04I6DUGCinKlS3svPAvkfm0koL
+        tn2Obr/PJygcAQKBgFMpJFJlYs+FxOi8G8mRhGK0Z9YLOpygPFmHfLrfIv5gTJnvhK01BC
+        ArUOPTPB0ZiR9Gvne0QZAywIOEBjofIdHKnJqoYyy+sJx7kZJEi1DAsOiLUcxiAz7uUeVR
+        o51E2gpseJbENd7At272xDVCC4+GSpwh3Le6+8kDxw2LZcUXAoGAWXhg/0ka1kt1QYyrLE
+        yXf2nj6NdTbUH32Oqblg4YjxrAP70Woz0SHn8NJ2GnrDMLzVDIeBKhNWNvZOLNR0CeJf8R
+        TE4EA0xaTQPYUZOnbNPtqqY20z/5gDQARjlF15IYFyiaw5g8/zQKgrElvoWIUPmo/Nozh0
+        SamdphcAPXwes=
+        -----END PRIVATE KEY-----
+      public-key: |
+        -----BEGIN PUBLIC KEY-----
+        MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArscHy1rDiHqfzPJnUs/2MlRlb7
+        XJVigsYGqGmzEo3Kv4YP9t0WCuuhPYZ+oa9b9uP36PtU8z1mlUycwHuQBlSweX2ZDeqXVE
+        eQnKALPoLJ0JjX0lpQyaNhFbdfTZQt2OxKN8U7epOBkKkNwFKqEwBiFwkk984KWBUP589C
+        MDJ2OeZyWEXUn4WvmhHojmpsBfHgcOhy3098EpxgNHrjs99JbQ7yNeyTZdpaz4TU4vZY75
+        /MqIlmrPJOnPtJTZtYOLywoqr7yBwPcS01cmNL0ZkQwsg7HolwcSPfkik/VLHgqVUkrh575
+        FxyhDK55Weo15Ot47/Y4HqYAlM7+aihqXIwIDAQAB
+        -----END PUBLIC KEY-----
+# Política de contraseñas - misma en todos los ambientes para consistencia
+password:
+  policy:
+    min-length: 12
+    require-digits: true
+    require-uppercase: true
+    require-lowercase: true
+    require-special-chars: true
+    max-repetitive-chars: 2
+    history-size: 5
+cors:
+  allowed-origins: "http://localhost:4200,http://localhost:8080"
+
+

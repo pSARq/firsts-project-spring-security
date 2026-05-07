@@ -1,100 +1,60 @@
-/*
 package co.com.springsecurity.api.config.security;
 
-import co.com.springsecurity.common.base.Query;
-import co.com.springsecurity.model.usersecurity.UserSecurity;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
-import org.springframework.security.core.userdetails.MapReactiveUserDetailsService;
-import org.springframework.security.core.userdetails.ReactiveUserDetailsService;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
-import reactor.core.publisher.Mono;
+import org.springframework.security.web.server.util.matcher.PathPatternParserServerWebExchangeMatcher;
 
-//*EN ESTA CLASE SE MUESTRA UNA CONFIGURACION BASICA DE SPRING SECURITY
-//* PARA PODER PROTEGER LOS DIFERENTES SERVICIOS QUE EXPONE EL API
-//* YA SEA POR UN ROL ESPECIFICO O SIMPLEMENTE QUE EL USUARIO EXISTA
-
-
+/**
+ * CONFIGURACIÓN BÁSICA DE SPRING SECURITY
+ *
+ * Esta clase muestra la forma más sencilla de configurar Spring Security para proteger endpoints.
+ * Usa autenticación HTTP Basic (usuario/contraseña en cada request vía header "Authorization: Basic base64(user:pass)").
+ *
+ * Se aplica SOLO a las rutas que empiezan por /api/basic/** gracias al securityMatcher.
+ * Para las rutas avanzadas (JWT), ver AdvancedSecurityConfig.
+ *
+ * Cuándo usar HTTP Basic en proyectos reales:
+ * - APIs internas entre microservicios que no están expuestas a internet
+ * - Prototipos rápidos o pruebas de concepto
+ * - Cuando no se necesita gestión de sesiones ni tokens
+ *
+ * @Order(1) asegura que esta cadena de filtros se evalúe ANTES que AdvancedSecurityConfig.
+ * Si la ruta coincide con /api/basic/**, este filtro la maneja; si no, pasa a la siguiente cadena.
+ *
+ * Los beans compartidos (PasswordEncoder, ReactiveUserDetailsService, ReactiveAuthenticationManager)
+ * se definen en SharedSecurityConfig para evitar duplicados.
+ */
 @Configuration
-@EnableWebFluxSecurity
 public class BasicSecurityConfig {
 
-
-//  Encoder para las contraseñas
     @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
-//    * Servicio de usuario en memoria para demostración con usuarios predefinidos.
-//     * En un caso real, se conectaría a una base de datos o servicio externo
-//     * @param passwordEncoder Codificador de contraseñas
-//     * @return Servicio de detalles de usuario
-//    @Bean
-//    public MapReactiveUserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-//        UserDetails user = User.builder()
-//                .username("usuario")
-//                .password(passwordEncoder.encode("password"))
-//                .roles("USER")
-//                .build();
-//
-//        UserDetails admin = User.builder()
-//                .username("admin")
-//                .password(passwordEncoder.encode("adminpass"))
-//                .roles("USER", "ADMIN")
-//                .build();
-//
-//        return new MapReactiveUserDetailsService(user, admin);
-//    }
-
-
-//     * Servicio de detalles de usuario reactivo que utiliza un caso de uso.
-//     * Este servicio se conecta a un repositorio de usuarios para obtener los detalles del usuario.
-//     *
-//     * @param validateUserSecurityUseCase Caso de uso para validar la seguridad del usuario
-//     * @return Servicio de detalles de usuario reactivo
-    @Bean
-    public ReactiveUserDetailsService userDetailsService(Query<String, UserSecurity> validateUserSecurityUseCase) {
-        return username -> validateUserSecurityUseCase.execute(username)
-                .next()
-                .map(userSecurity -> User.withUsername(userSecurity.getUsername())
-                        .password(userSecurity.getPassword())
-                        .roles(userSecurity.getRoles().toArray(new String[0]))
-                        .build())
-                .switchIfEmpty(Mono.error(new RuntimeException("User not found: " + username)));
-    }
-
-//     * Configuración del filtro de seguridad para las peticiones HTTP
-//     *
-//     * @param http Configuración del servidor HTTP
-//     * @return Cadena de filtros de seguridad
-    @Bean
-    public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http) {
+    @Order(1) // Se evalúa primero. Si la ruta es /api/basic/**, este filtro la maneja, ESTO no es necesario en un proyecto ya que solo tendria una sola configuracion de spring security
+    public SecurityWebFilterChain basicSecurityFilterChain(ServerHttpSecurity http) {
         return http
-                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                // Este filtro SOLO aplica a rutas que empiezan con /api/basic/
+                // Las demás rutas serán manejadas por AdvancedSecurityConfig (@Order(2))
+                .securityMatcher(new PathPatternParserServerWebExchangeMatcher("/api/basic/**"))
+                .csrf(ServerHttpSecurity.CsrfSpec::disable) // Se deshabilita CSRF para APIs REST
                 .authorizeExchange(exchanges -> exchanges
-                        // Rutas públicas que no requieren autenticación
-                        .pathMatchers("/api/public/**").permitAll()
-                        // Rutas de actuator (monitoreo) accesibles sin autenticación
-                        .pathMatchers("/actuator/**").permitAll()
-                        // Solo el rol ADMIN puede crear usuarios
-                        .pathMatchers("/api/private/user-security/create").hasRole("ADMIN")
-                        // Solo el rol USER puede acceder a los recursos privados
-                        .pathMatchers("/api/private/protected/user").hasRole("USER")
-                        // Todas las demás rutas requieren autenticación
+                        // Rutas públicas bajo el prefijo básico (no requieren autenticación)
+                        .pathMatchers("/api/basic/public/**").permitAll()
+                        // Solo el rol SUPER_ADMIN puede crear usuarios con la configuración básica
+                        .pathMatchers("/api/basic/private/user-security/create").hasRole("SUPER_ADMIN")
+                        // Solo el rol USER puede acceder a este recurso específico
+                        .pathMatchers("/api/basic/private/protected/user").hasRole("USER")
+                        // Todas las demás rutas bajo /api/basic/ requieren autenticación
                         .anyExchange().authenticated()
                 )
+                // Habilita HTTP Basic: las credenciales se envían en el header
+                // Authorization: Basic base64(usuario:contraseña)
+                // Desde Swagger se puede probar directamente con el botón "Authorize"
                 .httpBasic(httpBasic -> {})
-                .formLogin(formLogin -> {})
+                // Se deshabilita formLogin porque no es necesario para APIs REST.
+                // formLogin es útil para aplicaciones web con formularios HTML.
+                .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
                 .build();
     }
 }
-
-*/
-

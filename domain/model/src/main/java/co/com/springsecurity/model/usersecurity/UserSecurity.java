@@ -1,5 +1,6 @@
 package co.com.springsecurity.model.usersecurity;
 
+import co.com.springsecurity.model.role.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,7 @@ public class UserSecurity {
     private String id;
     private String username;
     private String password;
-    private List<String> roles;
-    private List<String> authorities; // Son los permisos asociados al rol del usuario
+    // Relación muchos a muchos con roles. Cada rol contiene sus permisos asociados.
+    // Se modela como lista de objetos Role en vez de strings para reflejar el esquema relacional real
+    private List<Role> roles;
 }

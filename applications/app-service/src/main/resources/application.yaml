@@ -1,3 +1,9 @@
+# ============================================================
+# Configuración base de la aplicación - Propiedades comunes a todos los ambientes
+# Las credenciales y claves sensibles se variabilizan con ${VARIABLE:default}
+# En producción las variables de entorno proveen los valores reales.
+# En local, activar perfil dev: --spring.profiles.active=dev
+# ============================================================
 server:
   port: 8080
   http2:
@@ -8,25 +14,28 @@ server:
     error:
       include-stacktrace: never # Evita incluir el stacktrace en las respuestas de error para mejorar la seguridad y reducir la exposición de información sensible
 spring:
+  profiles:
+    active: dev
   application:
     name: "SpringSecurity"
   devtools:
     add-properties: false
   h2:
     console:
-      enabled: true
+      enabled: false # Deshabilita la consola H2 para mejorar la seguridad, ya que no es necesaria en producción
       path: "/h2"
   datasource:
-    url: "jdbc:postgresql://localhost:5432/springsecurity"
-    username: "postgres"
-    password: "SA1193106030"
+    # En producción las variables de entorno DB_URL, DB_USERNAME, DB_PASSWORD proveen los valores reales
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/springsecurity}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
     driverClassName: "org.postgresql.Driver"
   jpa:
     databasePlatform: "org.hibernate.dialect.PostgreSQLDialect"
     properties:
       hibernate:
-        ddl-auto: "update"
-        show_sql: true
+        ddl-auto: ${HIBERNATE_DDL_AUTO:validate}
+        show_sql: false
 management:
   endpoints:
     web:
@@ -36,52 +45,22 @@ management:
     health:
       show-details: never
 cors:
-  allowed-origins: "http://localhost:4200,http://localhost:8080"
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 security:
   jwt:
     token:
-#      expire-length: 3600000 # 1 hora en milisegundos
-      expire-length: 30000 # 30 segundos en milisegundos
+      # Duración del access token - en producción se recomienda entre 5 y 15 minutos
+      expire-length: ${JWT_EXPIRE_LENGTH:300000}
+      # Duración del refresh token - en producción se recomienda entre 15 y 30 minutos
+      refresh-expire-length: ${JWT_REFRESH_EXPIRE_LENGTH:1800000}
+      # Duración máxima absoluta de sesión - en producción típicamente 8 horas (un turno bancario)
+      max-session-length: ${JWT_MAX_SESSION_LENGTH:28800000}
     key-store:
-#      Las constraseñas de las claves se deben almacenar en un archivo de propiedades separado
-#      Tambien se pueden almacenar en un servicio de secretos como AWS Secrets Manager o Azure Key Vault
-#      Para este ejemplo, las claves se almacenan directamente en el archivo de configuración
-      private-key: |
-        -----BEGIN PRIVATE KEY-----
-        MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCuxwfLWsOIep/M8mdSz/
-        YyVGVvtclWKCxgaoabMSjcq/hg/23RYK66E9hn6hr1v24/fo+1TzPWaVTJzAe5AGVLB5fZ
-        kN6pdUR5CcoAs+gsnQmNfSWlDJo2EVt19NlC3Y7Eo3xTt6k4GQqQ3AUqoTAGIXCST3zgpY
-        FQ/nz0IwMnY55nJYRdSfha+aEeiOamwF8eBw6HLfT3wSnGA0euOz30ltDvI17JNl2lrPhN
-        Ti9ljvn8yoiWas8k6c+0lNm1g4vLCiqvvIHA9xLTVyY0vRmRDCyDseiXBxI9+SKT9UseCp
-        VSSuHnvkXHKEMrnlZ6jXk63jv9jgepgCUzv5qKGpcjAgMBAAECggEACWAUy3RBc+M8Cjbg
-        kwEj0DxVuqHSPIRoKP3d3ZpL+lZhOvbIscgRZ1rkK2LT8mXD6LUFyXCHs9MvoKmIqoRaaq
-        VsIFgUkZuAQkvjoZkE9cuwtP3HFKzx4r+Ym+G3+829uE+avjTmZ2N0fSPIRSqjVFjb3IVW
-        CgjmwGz+T+xG4YhwQOOv/jyiVzqPhQhLIW3VbH99EpuiFhrDrDC3Ph4Tq024TQPdRH6T1p
-        Gedk5jloY3IIXh3Wz0JXu9YYzpr0ChMXC0ZnH0s/O7BLp4ViJvpZFAyza1PIIeVdU+aq2i
-        o29xuj++/PdUILb0J6NXDoqJMwRsTaJlXXbYEAEYVdzlAQKBgQDJdGpe41JO+0cSQIFLoi
-        hkdVwaAk2h3ISaiBtDA1Eh4epzUI0hRJZuJOIlMBcIYtfvJ/vES8CDuE7v3c/SyNu7uHlL
-        R5k1XvwV7T1E09h9HUeSE14kj6k6CP/fZf3evAFF3rUDWzYllPycrGN11bTTnHQPEoyuvW
-        KdEUaH/T5TAQKBgQDeGYMeowdimjdBTo0AJjPvRlSMc6Omr9ZfVE6EjWYjZmy/35p6zoMl
-        tQtEuCbP2dc3x87+TpxYIs9QndbQg/1hdAsdAH0TObcxu6XMzJMReWs59EcP7aKZLzcRmD
-        Um6D0APsrm1cQWJMQABeAOa5D5ZQ9PB7fodiGSRIqY8Xs+IwKBgQDCVR7XcgpQTm182eTg
-        BQlZ/yxdmqMw5Py15V4HAwgc20XC/41k7jj+/2132jAd0tvixHtGHJ0Vc5ISKbL07vWo3I
-        eFawgMSBh9PmHAJ2vLJZeI/k3ujvb8GPpbkpOXbVz8/Z04I6DUGCinKlS3svPAvkfm0koL
-        tn2Obr/PJygcAQKBgFMpJFJlYs+FxOi8G8mRhGK0Z9YLOpygPFmHfLrfIv5gTJnvhK01BC
-        ArUOPTPB0ZiR9Gvne0QZAywIOEBjofIdHKnJqoYyy+sJx7kZJEi1DAsOiLUcxiAz7uUeVR
-        o51E2gpseJbENd7At272xDVCC4+GSpwh3Le6+8kDxw2LZcUXAoGAWXhg/0ka1kt1QYyrLE
-        yXf2nj6NdTbUH32Oqblg4YjxrAP70Woz0SHn8NJ2GnrDMLzVDIeBKhNWNvZOLNR0CeJf8R
-        TE4EA0xaTQPYUZOnbNPtqqY20z/5gDQARjlF15IYFyiaw5g8/zQKgrElvoWIUPmo/Nozh0
-        SamdphcAPXwes=
-        -----END PRIVATE KEY-----
-      public-key: |
-        -----BEGIN PUBLIC KEY-----
-        MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArscHy1rDiHqfzPJnUs/2MlRlb7
-        XJVigsYGqGmzEo3Kv4YP9t0WCuuhPYZ+oa9b9uP36PtU8z1mlUycwHuQBlSweX2ZDeqXVE
-        eQnKALPoLJ0JjX0lpQyaNhFbdfTZQt2OxKN8U7epOBkKkNwFKqEwBiFwkk984KWBUP589C
-        MDJ2OeZyWEXUn4WvmhHojmpsBfHgcOhy3098EpxgNHrjs99JbQ7yNeyTZdpaz4TU4vZY75
-        /MqIlmrPJOnPtJTZtYOLywoqr7yBwPcS01cmNL0ZkQwsg7HolwcSPfkik/VLHgqVUkrh57
-        5FxyhDK55Weo15Ot47/Y4HqYAlM7+aihqXIwIDAQAB
-        -----END PUBLIC KEY-----
+      # Las claves se deben almacenar en un servicio de secretos como AWS Secrets Manager o Azure Key Vault
+      # Para este ejemplo, se variabilizan. En local el perfil dev las provee.
+      private-key: ${JWT_PRIVATE_KEY:}
+      public-key: ${JWT_PUBLIC_KEY:}
+# Política de creacion de contraseñas
 password:
   policy:
     min-length: 12
@@ -91,3 +70,14 @@ password:
     require-special-chars: true
     max-repetitive-chars: 2
     history-size: 5
+# Configuración de Swagger/OpenAPI
+# Acceder a la UI interactiva en: http://localhost:8080/swagger-ui.html
+# Acceder al JSON de la especificación en: http://localhost:8080/v3/api-docs
+springdoc:
+  swagger-ui:
+    # Ordena los tags alfabéticamente en la UI de Swagger
+    tags-sorter: alpha
+    # Ordena las operaciones por método HTTP dentro de cada tag
+    operations-sorter: method
+    # Expande las operaciones por defecto para ver los detalles
+    doc-expansion: list
